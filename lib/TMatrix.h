@@ -68,15 +68,15 @@ inline TMatrix<T>::~TMatrix()
 template<class T>
 inline int TMatrix<T>::GetRows() const
 {
-  return (*this).GetLen();
-  //return TVector<TVector<T>>::GetLen();
+  return (*this).GetSize();
+  //return TVector<TVector<T>>::GetSize();
 }
 
 template<class T>
 inline int TMatrix<T>::GetColumns() const
 {
   if (GetRows() == 0) return 0;
-  return (*this)[0].GetLen();
+  return (*this)[0].GetSize();
 }
 
 template<class T>
@@ -104,7 +104,7 @@ inline TMatrix<T> TMatrix<T>::operator+(const TMatrix& m)
   TMatrix<T> res(rw, col);
   for (int i = 0; i < rw; ++i)
     for (int j = 0; j < col; ++j)
-      res.vector[i][j] = (*this)[i][j] + m[i][j];
+      res.memory[i][j] = (*this)[i][j] + m[i][j];
   return res;
 }
 
@@ -117,7 +117,7 @@ inline TMatrix<T> TMatrix<T>::operator-(const TMatrix& m)
   TMatrix<T> res(rw, col);
   for (int i = 0; i < rw; ++i)
     for (int j = 0; j < col; ++j)
-      res.vector[i][j] = (*this)[i][j] - m[i][j];
+      res.memory[i][j] = (*this)[i][j] - m[i][j];
   return res;
 }
 
@@ -131,9 +131,9 @@ inline TMatrix<T> TMatrix<T>::operator*(const TMatrix& m)
   for (int i = 0; i < rw; ++i)
     for (int j = 0; j < m.GetColumns(); ++j)
       {
-        res.vector[i][j] = 0;
+        res.memory[i][j] = 0;
         for (int k = 0; k < col; ++k)
-          res.vector[i][j] += (*this)[i][k] * m[k][j];
+          res.memory[i][j] += (*this)[i][k] * m[k][j];
       }
   return res;
 }
@@ -148,7 +148,7 @@ inline TMatrix<T> TMatrix<T>::operator*(const T mul)
   for (int i = 0; i < rw; ++i)
     for (int j = 0; j < col; ++j)
       {
-        res.vector[i][j] = (*this)[i][j] * mul;
+        res.memory[i][j] = (*this)[i][j] * mul;
       }
   return res;
 }
@@ -163,7 +163,7 @@ inline TMatrix<T> TMatrix<T>::operator/(const T div)
   for (int i = 0; i < rw; ++i)
     for (int j = 0; j < col; ++j)
       {
-        res.vector[i][j] = (*this)[i][j] / div;
+        res.memory[i][j] = (*this)[i][j] / div;
       }
   return res;
 }

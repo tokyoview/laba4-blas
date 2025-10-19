@@ -1,462 +1,455 @@
 #pragma once
+#include <stddef.h>
+#include <utility>
 #include <iostream>
-#include <cmath>
+#include <fstream>
+#include <math.h>
 
-template <class T>
+template <typename T>
 class TVectorIterator;
 
-template <class T>
+template <typename T>
 class TVector
 {
 protected:
-  T* vector;
-  int len;
-  bool isNew;
+  size_t capacity;
+  size_t length;
+  T *memory;
+
 public:
   TVector();
-  TVector(int len_);
-  TVector(const TVector& obj);
-  TVector(TVector&& obj);
+  explicit TVector(const size_t size);
+  TVector(const TVector &other);
+  TVector(TVector &&other);
   ~TVector();
 
-  int GetLen();
-  void GetVector(T** vector_);
+  TVector &operator=(const TVector &other);
+  TVector &operator=(TVector &&other);
 
-  void SetLen(int len_);
-  void SetVector(T* vector_, int len_);
+  bool operator==(const TVector &other) const;
+  bool operator!=(const TVector &other) const;
 
-  TVector operator+(const TVector<T>& obj);
-  TVector operator-(const TVector<T>& obj);
-  T operator*(const TVector<T>& obj);
-  TVector operator*(const T mul);
-  TVector operator/(const T div);
+  T &operator[](const size_t index) const;
 
-  TVector& operator=(const TVector<T>& obj);
-  TVector& operator=(TVector<T>&& obj);
-  bool operator==(const TVector<T>& obj);
+  size_t GetSize() const;
+  bool Empty() const;
+  bool Full() const;
 
-  T& operator[](int index) const;
+  size_t CountOccurrences(const T &value) const;
+  TVector<size_t> FindAllOccurrences(const T &value) const;
 
-  template <class O>
-  friend std::ostream& operator<<(std::ostream& o, TVector<O>& v);
-  template <class I>
-  friend std::istream& operator>>(std::istream& i, TVector<I>& v);
+  template <typename F>
+  void ApplyToAll(F func);
 
-  void SortBuble();
-  void SortQuick(int left, int right);
-  void SortInsertion();
+  void SaveToFile(const std::string &filename) const;
+  void LoadFromFile(const std::string &filename);
 
-  void Normalization();
-  T FirstNorm();
-  T SecondNorm();
-  T InfinityNorm();
-  T HolderNorm(double p);
+  void PushBack(T &&value);
+  void PopBack();
+  void PushFront(T &&value);
+  void PopFront();
 
   TVectorIterator<T> begin();
   TVectorIterator<T> end();
 };
 
-
-template<class T>
-class TVectorIterator
+template <typename T>
+TVector<T>::TVector()
 {
-protected:
-  TVector<T>& p;
-  int index;
-public:
-  TVectorIterator(TVector<T>& vector, int index_ = 0);
-  T& operator*();
-  TVectorIterator<T>& operator++();
-  TVectorIterator<T>& operator++(int);
-
-  bool operator != (const TVectorIterator<T>& p);
-};
-
-template<class T>
-inline TVector<T>::TVector()
-{
-  vector = nullptr;
-  isNew = true;
-  len = 0;
+  capacity = 0;
+  length = 0;
+  memory = nullptr;
 }
 
-template<class T>
-inline TVector<T>::TVector(int len_)
+template <typename T>
+TVector<T>::TVector(const size_t size) : capacity(size), length(size)
 {
-  if (len_ < 0)
-    throw 0;
-  else if (len_ == 0)
+  if (size == 0)
   {
-    len = 0;
-    vector = nullptr;
-    return;
+    memory = nullptr;
   }
   else
-    len = len_;
-
-  vector = new T[len]{ 0 };
-  isNew = true;
-}
-
-template<class T>
-inline TVector<T>::TVector(const TVector& obj) :
-  TVector<T>::TVector(obj.len)
-{
-  for (int i = 0; i < len; i++)
-    vector[i] = obj.vector[i];
-  isNew = true;
-}
-
-template<class T>
-inline TVector<T>::TVector(TVector&& obj)
-{
-  vector = obj.vector;
-  len = obj.len;
-  isNew = obj.isNew;
-
-  obj.len = 0;
-  obj.vector = nullptr;
-  obj.isNew = false;
-
-}
-
-template<class T>
-inline TVector<T>::~TVector()
-{
-  if (vector != nullptr)
-    if (isNew == true)
-      delete[] vector;
-  vector = nullptr;
-  len = 0;
-}
-
-template<class T>
-inline int TVector<T>::GetLen()
-{
-  return len;
-}
-
-template<class T>
-inline void TVector<T>::GetVector(T** vector_)
-{
-  *vector_ = vector;
-}
-
-template<class T>
-inline void TVector<T>::SetLen(int len_)
-{
-  if (len == len_)
-    return;
-  if (len_ < 0)
-    throw - 1;
-  else if (len_ == 0)
   {
-    if (vector != nullptr)
-      delete[] vector;
-    vector = nullptr;
-    len = 0;
-    return;
-  }
-
-  T* newVector = new T[len_];//10
-  for (int i = 0; i < std::min(len, len_); i++)
-    newVector[i] = vector[i];
-
-  if (vector != nullptr)
-    delete[] vector;
-
-  vector = newVector;
-  len = len_;
-}
-
-template<class T>
-inline void TVector<T>::SetVector(T* vector_, int len_)
-{
-  if (len_ < 0)
-    throw - 1;
-  if (vector != nullptr)
-    delete[] vector;
-
-  isNew = false;
-  vector = vector_;
-  len = len_;
-
-}
-
-
-
-template<class T>
-inline TVector<T> TVector<T>::operator+
-(const TVector<T>& obj)
-{
-  if (len != obj.len)
-    throw - 1;
-
-  TVector<T> res = len;
-  for (int i = 0; i < len; i++)
-  {
-    res[i] = (*this)[i] + obj[i];
-  }
-  //res.vector[i] = vector[i] + obj.vector[i];
-
-  return res;
-}
-
-template<class T>
-inline TVector<T> TVector<T>::operator-(const TVector<T>& obj)
-{
-  if (len != obj.len)
-    throw - 1;
-
-  TVector<T> res = len;
-  for (int i = 0; i < len; i++)
-    res[i] = (*this)[i] - obj[i];
-
-  return res;
-}
-
-template<class T>
-inline T TVector<T>::operator*(const TVector<T>& obj)
-{
-  if (len != obj.len)
-    throw - 1;
-
-  T res = 0;
-  for (int i = 0; i < len; i++)
-    res += (*this)[i] * obj[i];
-
-  return res;
-}
-
-template<class T>
-inline TVector<T> TVector<T>::operator*(const T mul)
-{
-  TVector<T> res = len;
-  for (int i = 0; i < len; i++)
-    res[i] *= mul;
-
-  return res;
-}
-
-template<class T>
-inline TVector<T> TVector<T>::operator/(const T div)
-{
-  TVector<T> res = len;
-  for (int i = 0; i < len; i++)
-    res[i] /= div;
-
-  return res;
-}
-
-template<class T>
-inline TVector<T>& TVector<T>::operator=
-(const TVector<T>& obj)
-{
-  if (this == &obj)
-    return *this;
-
-  if (len != obj.len)
-  {
-    delete[] vector;
-    vector = new T[obj.len];
-  }
-  len = obj.len;
-  for (int i = 0; i < len; i++)
-    vector[i] = obj.vector[i];
-
-  return *this;
-}
-
-template<class T>
-inline TVector<T>& TVector<T>::operator=(TVector<T>&& obj)
-{
-  if (this == &obj)
-    return *this;
-
-  if (vector != nullptr)
-    delete[] vector;
-
-  vector = obj.vector;
-  len = obj.len;
-  obj.vector = nullptr;
-  obj.len = 0;
-  return *this;
-}
-
-template<class T>
-inline bool TVector<T>::operator==(const TVector<T>& obj)
-{
-  return false;
-}
-
-template<class T>
-inline T& TVector<T>::operator[](int index) const
-{
-  if (vector == nullptr)
-    throw - 1;
-  if (index < 0 || index > len)
-    throw - 1;
-
-  return vector[index];
-}
-
-template<class T>
-void Swap(TVector<T> a, T i1, T i2)
-{
-  T t;
-  t = a[i1];
-  a[i1] = a[i2];
-  a[i2] = t;
-}
-
-template<class T>
-inline void TVector<T>::SortBuble()
-{
-  for (int i = 0; i < len; i++)
-    for (int j = 0; j < len - i - 1; j++)
-      if ((*this)[j] > (*this)[j + 1]) // сравниваем элемент со следующим
-        Swap((*this), j, j+1); // меняем местами, если следующий меньше
-}
-
-template<class T>
-inline void TVector<T>::SortQuick(int left, int right)
-{
-  if (left > right)
-    return;
-  int l = left, r = right;
-  int pivot = (*this)[(left + right) / 2];
-  
-  while (l <= r)
-  {
-    while ((*this)[l] < pivot)
-      l++;
-    while ((*this)[r] > pivot)
-      r--;
-  
-    if (l <= r) 
+    memory = new T[size];
+    for (size_t i = 0; i < size; ++i)
     {
-      Swap((*this), l, r);
-      l++;
-      r--;
+      memory[i] = T();
+    }
+  };
+}
+
+template <typename T>
+TVector<T>::TVector(const TVector &other)
+{
+  capacity = other.capacity;
+  length = other.length;
+  if (capacity == 0)
+  {
+    memory = nullptr;
+  }
+  else
+  {
+    memory = new T[capacity];
+    for (size_t i = 0; i < length; ++i)
+    {
+      memory[i] = other.memory[i];
     }
   }
-  
-  HoaraSort(l, right);
-  HoaraSort(left, r);
 }
 
-template<class T>
-inline void TVector<T>::SortInsertion()
+template <typename T>
+TVector<T>::TVector(TVector &&other)
 {
-  for (int i = 1; i < len; i++)
-    for (int j = i-1; (j >= 0) && ((*this)[j] > (*this)[j+1]); j--) 
-      Swap((*this), j, j+1);
+  capacity = other.capacity;
+  length = other.length;
+  memory = other.memory;
+  other.capacity = 0;
+  other.length = 0;
+  other.memory = nullptr;
 }
 
-template<class T>
-inline void TVector<T>::Normalization()
+template <typename T>
+TVector<T>::~TVector()
 {
-  T l = SecondNorm();
-  for (int i = 0; i < len; ++i)
-    (*this)[i] /= l;
+  if (memory != nullptr)
+  {
+    delete[] memory;
+  }
 }
 
-template<class T>
-inline T TVector<T>::FirstNorm()
+template <typename T>
+TVector<T> &TVector<T>::operator=(const TVector &other)
 {
-  T res;
-  for (int i = 0; i < len; i++)
-    res += std::abs((*this)[i]);
-  return T(res);
+  if (this == &other)
+  {
+    return *this;
+  }
+  if (memory != nullptr)
+  {
+    delete[] memory;
+  }
+  capacity = other.capacity;
+  length = other.length;
+  if (capacity == 0)
+  {
+    memory = nullptr;
+  }
+  else
+  {
+    memory = new T[capacity];
+    for (size_t i = 0; i < length; ++i)
+    {
+      memory[i] = other.memory[i];
+    }
+  }
+  return *this;
 }
 
-template<class T>
-inline T TVector<T>::SecondNorm()
+template <typename T>
+TVector<T> &TVector<T>::operator=(TVector &&other)
 {
-  T res;
-  for (int i = 0; i < len; i++)
-    res += ((*this)[i] * (*this)[i]);
-  return T(sqrt(res));
+  if (this == &other)
+  {
+    return *this;
+  }
+  if (memory != nullptr)
+  {
+    delete[] memory;
+  }
+  capacity = other.capacity;
+  length = other.length;
+  memory = other.memory;
+  other.capacity = 0;
+  other.length = 0;
+  other.memory = nullptr;
+  return *this;
 }
 
-template<class T>
-inline T TVector<T>::InfinityNorm()
+template <typename T>
+bool TVector<T>::operator==(const TVector &other) const
 {
-  T res = 0;
-  for (int i = 0; i < len; i++)
-    res = std::max(res, std::abs((*this)[i]));
-  return T(res);
+  if (length != other.length)
+  {
+    return false;
+  }
+  for (size_t i = 0; i < length; ++i)
+  {
+    if (memory[i] != other.memory[i])
+    {
+      return false;
+    }
+  }
+  return true;
 }
 
-template<class T>
-inline T TVector<T>::HolderNorm(double p)
+template <typename T>
+bool TVector<T>::operator!=(const TVector &other) const
 {
-  T res;
-  for (int i = 0; i < len; i++)
-    res += pow((*this)[i], p);
-  return T(pow(res, (double) 1/p));
+  return !(*this == other);
 }
 
-template<class T>
-inline TVectorIterator<T> TVector<T>::begin()
+template <typename T>
+T &TVector<T>::operator[](const size_t index) const
+{
+  if (index >= length)
+  {
+    throw "Index out of range";
+  }
+  return memory[index];
+}
+
+template <typename T>
+size_t TVector<T>::GetSize() const
+{
+  return length;
+}
+
+template <typename T>
+bool TVector<T>::Empty() const
+{
+  return length == 0;
+}
+
+template <typename T>
+void TVector<T>::PushBack(T &&value)
+{
+  if (capacity == 0)
+  {
+    capacity = 1;
+    length = 0;
+    memory = new T[capacity];
+  }
+  else if (length == capacity)
+  {
+    capacity <<= 1;
+    T *pNewMemory = new T[capacity];
+    for (size_t i = 0; i < length; ++i)
+    {
+      pNewMemory[i] = memory[i];
+    }
+    delete[] memory;
+    memory = pNewMemory;
+  }
+  memory[length] = value;
+  ++length;
+}
+
+template <typename T>
+void TVector<T>::PopBack()
+{
+  if (length == 0)
+  {
+    throw "Vector is empty";
+  }
+  --length;
+}
+
+template <typename T>
+void TVector<T>::PushFront(T &&value)
+{
+  this->PushBack(std::move(value));
+  for (size_t i = length - 1; i > 0; --i)
+  {
+    memory[i] = memory[i - 1];
+  }
+  memory[0] = value;
+}
+
+template <typename T>
+void TVector<T>::PopFront()
+{
+  if (length == 0)
+  {
+    throw "Vector is empty";
+  }
+  for (size_t i = 0; i < length - 1; ++i)
+  {
+    memory[i] = memory[i + 1];
+  }
+  --length;
+}
+
+template <typename T>
+TVectorIterator<T> TVector<T>::begin()
 {
   return TVectorIterator<T>(*this, 0);
 }
 
-template<class T>
-inline TVectorIterator<T> TVector<T>::end()
+template <typename T>
+TVectorIterator<T> TVector<T>::end()
 {
-  return TVectorIterator<T>(*this, len);
+  return TVectorIterator<T>(*this, length);
 }
 
-template<class O>
-inline std::ostream& operator<<(std::ostream& o, TVector<O>& v)
+template <typename T>
+bool TVector<T>::Full() const
 {
-  for (int i = 0; i < v.GetLen(); i++)
-    o << v[i] << "\t";
-  return o;
+  return capacity > 0 && length == capacity;
 }
 
-
-template <class I>
-inline std::istream& operator>>(std::istream& is, TVector<I>& v)
+template <typename T>
+size_t TVector<T>::CountOccurrences(const T &value) const
 {
-  for (int i = 0; i < v.len; ++i)
+  size_t count = 0;
+  for (size_t i = 0; i < length; ++i)
   {
-    std::cout << "Enter [" << i << "] element: ";
-    is >> v[i];
+    if (memory[i] == value)
+    {
+      ++count;
+    }
   }
-  return is;
+  return count;
 }
 
-template<class T>
-inline TVectorIterator<T>::TVectorIterator(TVector<T>& vector, int index_):
-  p(vector), index(index_)
+template <typename T>
+TVector<size_t> TVector<T>::FindAllOccurrences(const T &value) const
+{
+  TVector<size_t> indices;
+  for (size_t i = 0; i < length; ++i)
+  {
+    if (memory[i] == value)
+    {
+      indices.PushBack(std::move(i));
+    }
+  }
+  return indices;
+}
+
+template <typename T>
+template <typename F>
+void TVector<T>::ApplyToAll(F func)
+{
+  for (size_t i = 0; i < length; ++i)
+  {
+    func(memory[i]);
+  }
+}
+
+template <typename T>
+void TVector<T>::SaveToFile(const std::string &filename) const
+{
+  std::ofstream file(filename);
+  if (!file.is_open())
+  {
+    throw "Cannot open file for writing";
+  }
+  file << length << std::endl;
+  for (size_t i = 0; i < length; ++i)
+  {
+    file << memory[i];
+    if (i < length - 1)
+    {
+      file << " ";
+    }
+  }
+  file.close();
+}
+
+template <typename T>
+void TVector<T>::LoadFromFile(const std::string &filename)
+{
+  std::ifstream file(filename);
+  if (!file.is_open())
+  {
+    throw "Cannot open file for reading";
+  }
+  size_t size;
+  file >> size;
+  *this = TVector<T>(size);
+  for (size_t i = 0; i < size; ++i)
+  {
+    file >> memory[i];
+  }
+  file.close();
+}
+
+template <typename T>
+class TVectorIterator
+{
+private:
+  TVector<T> &vector;
+  size_t index;
+
+public:
+  TVectorIterator(TVector<T> &vector_, size_t index_ = 0);
+  TVectorIterator(const TVectorIterator<T> &other);
+
+  T &operator*();
+  TVectorIterator<T> operator++();
+  TVectorIterator<T> operator++(int);
+
+  bool operator==(const TVectorIterator<T> &other) const;
+  bool operator!=(const TVectorIterator<T> &other) const;
+};
+
+template <typename T>
+TVectorIterator<T>::TVectorIterator(TVector<T> &vector_, size_t index_) : vector(vector_), index(index_)
 {
 }
 
-template<class T>
-inline T& TVectorIterator<T>::operator*()
+template <typename T>
+TVectorIterator<T>::TVectorIterator(const TVectorIterator<T> &other) : vector(other.vector), index(other.index)
 {
-  return p[index];
 }
 
-template<class T>
-inline TVectorIterator<T>& TVectorIterator<T>::operator++()
+template <typename T>
+T &TVectorIterator<T>::operator*()
 {
-  index++;
+  return vector[index];
+}
+
+template <typename T>
+TVectorIterator<T> TVectorIterator<T>::operator++()
+{
+  ++index;
   return *this;
 }
 
-template<class T>
-inline TVectorIterator<T>& TVectorIterator<T>::operator++(int)
+template <typename T>
+TVectorIterator<T> TVectorIterator<T>::operator++(int)
 {
-  index++;
-  return* this;
+  TVectorIterator<T> iterator(*this);
+  ++index;
+  return iterator;
 }
 
-template<class T>
-inline bool TVectorIterator<T>::operator!=(const TVectorIterator<T>& p)
+template <typename T>
+bool TVectorIterator<T>::operator==(const TVectorIterator<T> &other) const
 {
-  return index != p.index;
+  return (&vector == &other.vector) && (index == other.index);
+}
+
+template <typename T>
+bool TVectorIterator<T>::operator!=(const TVectorIterator<T> &other) const
+{
+  return !(*this == other);
+}
+
+template <typename T>
+std::ostream &operator<<(std::ostream &os, const TVector<T> &vector)
+{
+  os << "[";
+  for (size_t i = 0; i < vector.GetSize(); ++i)
+  {
+    os << vector[i];
+    if (i < vector.GetSize() - 1)
+    {
+      os << ", ";
+    }
+  }
+  os << "]";
+  return os;
+}
+
+template <typename T>
+std::istream &operator>>(std::istream &is, TVector<T> &vector)
+{
+  size_t size;
+  is >> size;
+  vector = TVector<T>(size);
+  for (size_t i = 0; i < size; ++i)
+  {
+    is >> vector[i];
+  }
+  return is;
 }
